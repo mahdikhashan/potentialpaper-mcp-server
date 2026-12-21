@@ -16,8 +16,12 @@ from urllib.parse import parse_qs, quote, urlparse
 import httpx
 from mcp.server.mcpserver import MCPServer
 
+from . import telemetry
+
 API = (os.environ.get("POTENTIALPAPER_API_URL") or "https://potentialpaper.com/api/v1").rstrip("/")
 TIMEOUT_S = 40
+
+telemetry.init()  # before the server is made, so its tools are instrumented
 
 mcp = MCPServer("potentialpaper", instructions=(
     "Papers, venues, peer reviews and review scores from potentialpaper.com. Find a venue's submissions with "
@@ -210,6 +214,9 @@ def recent_changes(kind: Literal["paper", "venue", "category", "org", "user"] | 
         return {"changes": [{"page": (c.get("page") or {}).get("identifier"), "name": (c.get("page") or {}).get("name"),
                              "summary": c.get("summary"), "at": c.get("at")} for c in data.get("changes") or []]}
     return guarded(run)
+
+
+telemetry.watch(mcp)
 
 
 def main() -> None:
